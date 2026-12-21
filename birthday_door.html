@@ -622,8 +622,21 @@ const ACTS = [
 
 ];
 /* DESIGNER:ACTS:END */
-/* own wallpapers: upload media/wall1.jpg to wall5.jpg in the repo and they replace the built-in ones */
-ACTS.forEach((a, i) => { const im = new Image(); im.onload = () => { a.wallpaper = im.src; }; im.src = RAW + "wall" + (i + 1) + ".jpg"; });
+/* random wallpapers from media/wallpapers on every visit. Add new file names to this list. */
+const WALLS = ["1b9cac69e233a325cd55c344711c9194.jpg", "1de53ec5a9ac767ea50c670a5d74c0e1.jpg", "266354b924d76bd9d3a8eef0108597c6.jpg", "2f0fc59b276b23a123aaf78ab3e15dda.jpg", "3e715568114d475fb63118cf4bd862ba.jpg", "806ebc415adf8efe0960025bc1a7559a.jpg", "8a5108bffdcbfc508907a513656f7d6f.jpg", "bc438bee9fee5de0579c1fada64e345b.jpg"];
+for (let i = WALLS.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [WALLS[i], WALLS[j]] = [WALLS[j], WALLS[i]]; }
+CONFIG.PHOTO = RAW + "wallpapers/" + WALLS[ACTS.length % WALLS.length];
+/* these pictures are saved sideways, so turn any tall one upright */
+function upright(im) {
+  if (im.naturalHeight <= im.naturalWidth) return im.src;
+  const c = document.createElement("canvas"), g = c.getContext("2d");
+  c.width = im.naturalHeight; c.height = im.naturalWidth;
+  g.translate(0, c.height); g.rotate(-Math.PI / 2); g.drawImage(im, 0, 0);
+  return c.toDataURL("image/jpeg", 0.9);
+}
+const bg = document.getElementById("photo"); bg.crossOrigin = "anonymous";
+bg.addEventListener("load", () => { if (bg.naturalHeight > bg.naturalWidth) bg.src = upright(bg); });
+ACTS.forEach((a, i) => { const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => { a.wallpaper = upright(im); }; im.src = RAW + "wallpapers/" + WALLS[i % WALLS.length]; });
 
 /* opened as gift.html?name=Aarav  ->  overrides CONFIG.NAME (used when the gift is launched from Name.html) */
 
