@@ -193,8 +193,8 @@
      ===================================================================== */
 
   /* ---------- living wallpaper ---------- */
-  #photo { animation: kb 38s ease-in-out infinite alternate; will-change: transform; }
-  @keyframes kb { from { transform: scale(1.02) translate(0, 0); } to { transform: scale(1.13) translate(-1.2%, -1%); } }
+  #photo { animation: kb 50s ease-in-out infinite alternate; will-change: transform; }
+  @keyframes kb { from { transform: scale(1); } to { transform: scale(1.2) translate(-1.5%, -1%); } }
 
   #aurora { position: fixed; inset: -10%; z-index: 1; pointer-events: none; opacity: 0; transition: opacity 1.8s ease; mix-blend-mode: screen; }
   body.reading #aurora { opacity: .5; }
@@ -622,6 +622,8 @@ const ACTS = [
 
 ];
 /* DESIGNER:ACTS:END */
+/* own wallpapers: upload media/wall1.jpg to wall5.jpg in the repo and they replace the built-in ones */
+ACTS.forEach((a, i) => { const im = new Image(); im.onload = () => { a.wallpaper = im.src; }; im.src = RAW + "wall" + (i + 1) + ".jpg"; });
 
 /* opened as gift.html?name=Aarav  ->  overrides CONFIG.NAME (used when the gift is launched from Name.html) */
 
