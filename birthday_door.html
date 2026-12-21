@@ -476,13 +476,9 @@
     #endCard h2 { font-size: 2.6rem; }
     .endActs { margin-top: 16px; }
   }
-  #endCard { background: radial-gradient(circle at 50% 38%, rgba(255,214,150,.55), rgba(120,60,100,.55) 45%, rgba(8,10,26,.92) 80%); }
-  #endCard h2#endTitle { font-size: clamp(3.4rem, 11vw, 7rem); color: #fff3d6; text-shadow: 0 0 28px rgba(255,205,120,.9), 0 3px 14px rgba(0,0,0,.5); }
-  #endCard .burst { font-size: 2.4rem; }
-  #endCard.on h2#endTitle { animation: arrive 1.8s ease-out both; }
-  @keyframes arrive { from { transform: scale(.6); opacity: 0; } 70% { transform: scale(1.06); opacity: 1; } to { transform: scale(1); } }
-  @media (max-height: 520px) { #endCard h2#endTitle { font-size: 3.6rem; } #endCard .burst { font-size: 1.6rem; } }
-  @media (prefers-reduced-motion: reduce) { #endCard.on h2#endTitle { animation: none; } }
+  #endCard { background: #000; }
+  #endCard h2#endTitle { font-size: clamp(3.4rem, 11vw, 7rem); }
+  @media (max-height: 520px) { #endCard h2#endTitle { font-size: 3.6rem; } }
 </style>
 </head>
 <body>
@@ -545,7 +541,7 @@
 <div id="finaleName"></div>
 <div id="petals"></div>
 <div id="veil"></div>
-<div id="endCard"><div><div class="burst">✨🎂✨</div><h2 id="endTitle">Happy Birthday</h2><p>Eat the cake. Keep the wish secret. Go surprise yourself.</p><p class="twist">You thought this was about your birthday, but which line were you secretly needing to hear all year?</p></div></div>
+<div id="endCard"><div><h2 id="endTitle">Happy Birthday</h2><p>Eat the cake. Keep the wish secret. Go surprise yourself.</p><p class="twist">You thought this was about your birthday, but which line were you secretly needing to hear all year?</p></div></div>
 <div id="rotate"><div><span>📱</span>Please turn your phone sideways<br>this gift is best seen in landscape</div></div>
 
 <script>
@@ -915,7 +911,7 @@ function closeSite() {
     else {
       // opened on its own: show a gentle end card instead of navigating to a blank page
       $("endTitle").textContent = "Happy Birthday, " + CONFIG.NAME;
-      $("endCard").classList.add("on"); if (typeof popAt === "function") [.2,.5,.8].forEach((x, i) => setTimeout(() => popAt(innerWidth * x, innerHeight * .4, ["🌸","✨","💛","🎉"], 18), i * 450));
+      $("endCard").classList.add("on");
     }
   }, 1900);
 }
