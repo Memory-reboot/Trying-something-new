@@ -730,13 +730,15 @@ reel.addEventListener("ended", () => {
 
 /* ---- preloader: download every file fully before the "tap to open" button appears ---- */
 const MIME = { mp4: "video/mp4", mp3: "audio/mpeg", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg" };
-let prog = {};
+let prog = {}, size = {}, shown = 0, bytes = {}, creep = null;
 
 function paint() {
-  const keys = Object.keys(prog);
-  const pct = Math.round(keys.reduce((n, k) => n + prog[k], 0) / keys.length * 100);
-  $("bar").style.width = pct + "%";
-  $("loadMsg").textContent = "Getting everything ready… " + pct + "%";
+  const keys = Object.keys(prog), w = k => size[k] || 3e6;           // bigger files count for more
+  const pct = Math.floor(keys.reduce((n, k) => n + prog[k] * w(k), 0) / keys.reduce((n, k) => n + w(k), 0) * 100);
+  shown = Math.max(shown, pct);                                     // never jumps backwards
+  $("bar").style.width = shown + "%";
+  const mb = Object.values(bytes).reduce((a, c) => a + c, 0) / 1048576;
+  $("loadMsg").textContent = "Getting everything ready… " + Math.floor(shown) + "%" + (mb > 0.1 ? " (" + mb.toFixed(1) + " MB)" : "");
 }
 
 async function download(key, url) {
@@ -746,6 +748,7 @@ async function download(key, url) {
       const res = await fetch(url);
       if (!res.ok) throw new Error("HTTP " + res.status);
       const total = +res.headers.get("content-length") || 0;
+      if (total) size[key] = total;
       let blob;
       if (res.body) {
         const reader = res.body.getReader(), chunks = [];
@@ -753,8 +756,8 @@ async function download(key, url) {
         for (;;) {
           const { done, value } = await reader.read();
           if (done) break;
-          chunks.push(value); got += value.length;
-          prog[key] = total ? Math.min(got / total, 0.99) : 0.5;
+          chunks.push(value); got += value.length; bytes[key] = got;
+          prog[key] = total ? Math.min(got / total, 0.99) : got / (got + 3e6);   // keeps moving if size is unknown
           paint();
         }
         blob = new Blob(chunks, { type: MIME[ext] || "" });
@@ -779,7 +782,9 @@ const waitFor = (el, evt, ms = 4000) => new Promise(res => {
 async function loadAll() {
   if (PREVIEW) { $("loader").hidden = true; return; }
   $("retry").hidden = true;
-  prog = { reel: 0, music: 0, photo: 0 };
+  prog = { reel: 0, music: 0, photo: 0 }; size = {}; shown = 0; bytes = {};
+  clearInterval(creep);
+  creep = setInterval(() => { if (shown < 90) { shown += (90 - shown) * 0.015; paint(); } }, 300);   // gentle movement while waiting
   if (CONFIG.FINALE) prog.finale = 0;
   paint();
   try {
@@ -787,12 +792,14 @@ async function loadAll() {
       download("reel", CONFIG.REEL),
       download("music", CONFIG.MUSIC),
       CONFIG.FINALE ? download("finale", CONFIG.FINALE) : null,
-      download("photo", CONFIG.PHOTO).catch(() => download("photo", CONFIG.PHOTO_LOCAL)).catch(() => null)
+      download("photo", CONFIG.PHOTO).catch(() => download("photo", CONFIG.PHOTO_LOCAL)).catch(() => { prog.photo = 1; paint(); return null; })
     ]);
     reel.src = reelU; blobCache[CONFIG.REEL] = Promise.resolve(reelU);
     music.src = musicU;
     if (finaleU) finale.src = finaleU;
     if (photoU) photo.src = photoU;
+    clearInterval(creep);
+    $("bar").style.width = "100%";
     $("loadMsg").textContent = "Almost there…";
     await Promise.all([
       waitFor(reel, "loadeddata"),
@@ -803,6 +810,7 @@ async function loadAll() {
     $("loader").hidden = true;
     $("open").hidden = false;                                 // only now can they tap to open
   } catch (e) {
+    clearInterval(creep);
     $("loadMsg").textContent = "Couldn't download everything. Please check the internet.";
     $("retry").hidden = false;
   }
