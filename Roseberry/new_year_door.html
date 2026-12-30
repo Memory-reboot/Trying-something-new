@@ -137,7 +137,10 @@
   #rotate div { font: 500 1.7rem/1.4 "Caveat", cursive; }
   #rotate span { display: block; font-size: 3.4rem; animation: tilt 2.2s ease-in-out infinite; }
   @keyframes tilt { 0%,100% { transform: rotate(0); } 50% { transform: rotate(-90deg); } }
-  @media (orientation: portrait) { #rotate { display: grid; } }
+  /* The orientation/fullscreen gate is strictly for touch-first mobile devices. */
+  @media (pointer: coarse) {
+    body.gated #rotate, body.spin #rotate { display: grid; }
+  }
 
   /* phones held sideways have very little height */
   @media (max-height: 520px) {
@@ -498,12 +501,18 @@ body.reading #panel{box-shadow:none}
 #book h1,#book h2{color:var(--gold);margin:0 0 3mm;line-height:1.25}#book h1{font:30pt Great Vibes,cursive}#book h2{font-size:14pt}
 #book figure{float:right;width:70mm;margin:0 0 4mm 7mm;text-align:center}#book figure img{width:100%;height:48mm;object-fit:cover;border-radius:3mm}
 @media print{
- @page{size:A4 landscape;margin:0}
+ @page{size:297mm 210mm;margin:0}
  html,body{height:auto!important;overflow:visible!important;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
  body>:not(#book){display:none!important}
  #book{position:static}
  #book section{break-after:page}#book section:last-child{break-after:auto}
 }
+@media screen{#endCard.on{overflow-y:auto!important;touch-action:pan-y;display:flex!important;align-items:flex-start!important;justify-content:center}
+#endCard.on>div{margin:auto;padding:20px 0 40px}}
+@media screen and (max-height:500px){#endCard h2{font-size:2.4rem!important;margin:0}#endCard p{font-size:.95rem!important;margin:6px 0}}
+#book .box{display:flow-root}
+#book figure{clear:right}
+#book ul+ul{margin-top:-3mm}
 </style>
 </head>
 <body>
@@ -529,7 +538,7 @@ body.reading #panel{box-shadow:none}
       <small id="loadMsg">Getting everything ready… 0%</small>
       <button id="retry" hidden>try again</button>
     </div>
-    <button id="open" hidden>turn the key</button><small class="cinema-hint">Best experienced in landscape · fullscreen</small><small id="fsNote" hidden>✨ opening your gift…</small>
+    <button id="open" hidden>turn the key</button><small class="cinema-hint"></small><small id="fsNote" hidden>✨ opening your gift…</small>
   </div>
 </div>
 
@@ -565,8 +574,10 @@ body.reading #panel{box-shadow:none}
 <div id="finaleName"></div>
 <div id="petals"></div>
 <div id="veil"></div>
-<div id="endCard"><div><h2 id="endTitle">Happy New Year</h2><p class="pre">No applause. No closing credits.<br>Only someone, quietly glad you are here.</p><p>Eat the cake. Keep the wish secret. Go surprise yourself.</p><p class="twist">You thought this was about a “liked by”, but which line were you secretly needing to hear all year?</p><div class="endActs"><button class="chipbtn" id="pdf" type="button">save as PDF</button><button class="chipbtn" id="bye" type="button">close the door 🚪</button></div><p class="by">Proudly designed and made by Deepanshu</p></div></div>
-<div id="rotate"><div><span>📱</span>Please rotate your phone sideways,<br>this gift is best seen in landscape</div></div>
+<div id="endCard"><div><h2 id="endTitle">Happy New Year</h2><p class="pre">No applause. No closing credits.<br>Only someone, quietly glad you are here.</p><p>Keep one hope close. Go surprise yourself.</p><p class="twist">You thought this was about a “liked by”, but which line were you secretly needing to hear all year?</p><div class="endActs"><button class="chipbtn" id="pdf" type="button">save as PDF</button><button class="chipbtn" id="bye" type="button">close the door 🚪</button></div><p class="by">Proudly designed and made by Deepanshu</p></div></div>
+<div id="rotate"><div><span>🚪</span>Hold on, this door opens wide.<br>Some stories don’t fit in an upright scroll.<br>
+<button id="turn" type="button" style="margin-top:22px;padding:12px 26px;border:0;border-radius:40px;background:#f3d9a4;color:#1c2447;font:700 1.4rem Caveat,cursive">🔄 Turn it &amp; play</button>
+<small style="display:block;margin-top:14px;font-size:1.1rem;opacity:.75">This story plays on mobile only in full screen and landscape. If needed, enable auto-rotate.</small></div></div>
 
 <script>
 /* ================= EDIT THESE ================= */
@@ -661,6 +672,49 @@ const WALLS = ["1b9cac69e233a325cd55c344711c9194.jpg", "1de53ec5a9ac767ea50c670a
 for (let i = WALLS.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [WALLS[i], WALLS[j]] = [WALLS[j], WALLS[i]]; }
 CONFIG.PHOTO = RAW + "wallpapers/" + WALLS[ACTS.length % WALLS.length];
 ACTS.forEach((a, i) => a.wallpaper = RAW + "wallpapers/" + WALLS[i % WALLS.length]);
+/* also read the repo folder, so newly uploaded wallpapers join without editing this file (list above is the backup) */
+fetch("https://api.github.com/repos/Memory-reboot/Trying-something-new/contents/media/wallpapers")
+  .then(r => r.ok ? r.json() : Promise.reject())
+  .then(files => {
+    const urls = files.filter(f => /\.(jpe?g|png|webp)$/i.test(f.name)).map(f => f.download_url);
+    if (!urls.length) return;
+    for (let i = urls.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [urls[i], urls[j]] = [urls[j], urls[i]]; }
+    ACTS.forEach((a, i) => a.wallpaper = urls[i % urls.length]);
+  }).catch(() => {});
+
+/* two main colours of a wallpaper, darkened so white text stays readable */
+function colours(img) {
+  try {
+    const c = document.createElement("canvas"); c.width = c.height = 40;
+    const g = c.getContext("2d"); g.drawImage(img, 0, 0, 40, 40);
+    const d = g.getImageData(0, 0, 40, 40).data, bins = Array.from({ length: 12 }, () => [0, 0, 0, 0]);
+    for (let i = 0; i < d.length; i += 4) {
+      const r = d[i], gr = d[i + 1], b = d[i + 2], max = Math.max(r, gr, b), diff = max - Math.min(r, gr, b);
+      if (diff < 30 || max < 40) continue;                       // skip greys and near-black
+      const h = max === r ? (gr - b) / diff : max === gr ? 2 + (b - r) / diff : 4 + (r - gr) / diff;
+      const x = bins[Math.floor(((h + 6) % 6) * 2)], w = diff / 255;
+      x[0] += r * w; x[1] += gr * w; x[2] += b * w; x[3] += w;
+    }
+    const top = bins.map((x, i) => ({ x, i })).filter(o => o.x[3] > 0).sort((a, b) => b.x[3] - a.x[3]);
+    if (!top.length) return null;
+    const second = top.find(o => { const gap = Math.abs(o.i - top[0].i); return Math.min(gap, 12 - gap) >= 2; });
+    const shade = (o, level) => {
+      const rgb = [0, 1, 2].map(n => o.x[n] / o.x[3]);
+      const lum = 0.3 * rgb[0] + 0.59 * rgb[1] + 0.11 * rgb[2];
+      return rgb.map(v => Math.min(150, Math.round(v * level / lum))).join(",");
+    };
+    return { c1: shade(top[0], 75), c2: shade(second || top[0], second ? 55 : 35) };
+  } catch (e) { return null; }
+}
+function tint(url, act) {
+  const im = new Image(); im.crossOrigin = "anonymous";
+  im.onload = () => {
+    const p = colours(im); if (!p) return;
+    if (act) Object.assign(act, p);
+    panel.style.setProperty("--c1", p.c1); panel.style.setProperty("--c2", p.c2);
+  };
+  im.src = url;
+}
 /* these pictures are saved sideways, so turn any tall one upright */
 function upright(im) {
   if (im.naturalHeight <= im.naturalWidth) return im.src;
@@ -884,6 +938,10 @@ $("open").addEventListener("click", () => {
   if (!document.fullscreenElement && fsTarget.requestFullscreen) {
     fsP = fsTarget.requestFullscreen({ navigationUI: "hide" }).then(() => true).catch(() => false);
   }
+  // Rotation sign, then ask the browser to turn to landscape (only allowed in fullscreen; iPhones ignore it).
+  document.body.classList.add("spin");
+  fsP.then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock("landscape")).catch(() => {});
+  setTimeout(() => { document.body.classList.remove("spin"); document.body.classList.add("started"); }, 1600);
   // The browser shows its own "exit full screen" notice for ~3s. Let it appear over the dark intro screen, not over the video.
   $("open").hidden = true; document.querySelector(".cinema-hint").hidden = true; $("fsNote").hidden = false;
   reel.muted = !(CONFIG.REEL_VOLUME > 0); reel.volume = Math.min(1, CONFIG.REEL_VOLUME || 0);
@@ -897,7 +955,7 @@ $("open").addEventListener("click", () => {
     clearTimeout(introTimer); clearTimeout(skipT);
     skipBtn.hidden = true; skipBtn.onclick = null;
     reel.classList.add("faded");
-    enhance(-1, panel); readStart(-1);
+    enhance(-1, panel); readStart(-1); tint(CONFIG.PHOTO);
     panel.classList.add("show");
     startReveal(600);
   };
@@ -1060,7 +1118,7 @@ function goAct(idx) {
     unlock = p && p.then ? p.then(() => { actVideo.pause(); try { actVideo.currentTime = SEG0(idx); } catch (e) {} actVideo.volume = actVol(idx); }).catch(() => { actVideo.volume = actVol(idx); }) : Promise.resolve();
   }
   burst(); panel.classList.add("vanish");
-  setTimeout(() => startVideo(idx), 1000);
+  setTimeout(() => startVideo(idx), 500);
 }
 
 async function startVideo(idx) {
@@ -1097,7 +1155,7 @@ async function swapWall(url) {
   photo.style.display = ""; photo.src = upright(im);
   try { await photo.decode(); } catch (e) {}
   photo.after(old);
-  await old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1200, fill: "forwards" }).finished;
+  await old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: "forwards" }).finished;
   old.remove();
 }
 async function afterVideo(idx, r) {
@@ -1126,6 +1184,7 @@ function showPanel(idx) {
   enhance(idx, t.content);
   panel.replaceChildren(t.content, nextWrap);
   if (a.c1) { panel.style.setProperty("--c1", a.c1); panel.style.setProperty("--c2", a.c2); }
+  tint(a.wallpaper, a);
   nextBtn.disabled = false;
   panel.classList.remove("vanish", "show"); panel.style.display = ""; panel.scrollTop = 0;
   document.body.classList.remove("wall-clear");           // dark tint returns so the text is readable
@@ -1450,6 +1509,8 @@ panel.addEventListener("contextmenu", e => { if (e.target.closest("img, video"))
 
 $("pdf").addEventListener("click", async () => {
   const btn = $("pdf"); btn.textContent = "preparing…";
+  if (btn.disabled) return; btn.disabled = true;      // no double taps
+  await document.fonts.ready;                        // measure with the real fonts
   if ($("book")) $("book").remove();
   const book = document.createElement("div"); book.id = "book"; document.body.appendChild(book);
   const chapters = [{ html: LETTER, wallpaper: CONFIG.PHOTO }, ...ACTS.map(a => ({ ...a, html: "<h1>" + a.title + "</h1>" + a.html })),
@@ -1458,7 +1519,7 @@ $("pdf").addEventListener("click", async () => {
     const t = document.createElement("template"); t.innerHTML = ch.html; personalise(t.content);
     await Promise.race([Promise.all([...t.content.querySelectorAll("img")].map(x => { const im = new Image(); im.src = x.src; return im.decode().catch(() => {}); })), sleep(6000)]);
     const bg = new Image(); bg.crossOrigin = "anonymous"; bg.src = ch.wallpaper;
-    let src = ch.wallpaper; try { await bg.decode(); src = upright(bg); } catch (e) {}
+    let src = ch.wallpaper; try { await bg.decode(); src = upright(bg); Object.assign(ch, colours(bg)); } catch (e) {}
     const page = () => {
       const s = document.createElement("section"), im = new Image(), box = document.createElement("div");
       im.className = "bg"; im.src = src; box.className = "box";
@@ -1466,22 +1527,74 @@ $("pdf").addEventListener("click", async () => {
       box.style.background = "linear-gradient(135deg,rgba(" + c1 + ",.84),rgba(" + c2 + ",.8))";
       s.append(im, box); book.appendChild(s); return box;
     };
+    // fit one page if the text stays readable, otherwise carry on to a "continued" page
     let box = page();
-    const limit = 190 * 96 / 25.4;
-    for (const el of [...t.content.children]) {
-      box.appendChild(el);
-      if (box.offsetHeight > limit && box.children.length > 1) {
-        const head = el.previousElementSibling;
-        box = page();
-        if (head && /^H/.test(head.tagName)) box.appendChild(head);
+    const els = [...t.content.children];
+    const photos = els.filter(el => el.matches("figure"));
+    const text = els.filter(el => !el.matches("figure"));
+    const head = text[0] && text[0].tagName === "H1" ? text.shift() : null;
+    box.append(...(head ? [head] : []), ...photos, ...text);
+    const limit = 190 * 96 / 25.4, fits = () => box.offsetHeight <= limit;
+    for (let pt = 13; pt >= 10; pt -= 0.5) { box.style.fontSize = pt + "pt"; if (fits()) break; }
+    if (!fits()) {
+      text.forEach(el => el.remove());
+      // lists can break between points
+      const bits = text.flatMap(el => el.tagName === "UL" ? [...el.children].map(li => { const u = el.cloneNode(false); u.appendChild(li); return u; }) : [el]);
+      let onPage = [];
+      for (const el of bits) {
         box.appendChild(el);
+        if (!fits() && onPage.some(x => !/^H/.test(x.tagName))) {
+          el.remove();
+          const carry = [];                        // a heading never stays alone at the bottom
+          while (onPage.length && /^H/.test(onPage[onPage.length - 1].tagName)) carry.unshift(onPage.pop());
+          box = page(); box.style.fontSize = "10pt";
+          const h = document.createElement("h2");
+          h.textContent = (head ? head.textContent : "The story") + " (continued)";
+          box.append(h, ...carry, el); onPage = [...carry, el];
+        } else onPage.push(el);
       }
     }
   }
   await Promise.all([...book.querySelectorAll("img")].map(i => i.decode().catch(() => {})));
   btn.textContent = "save as PDF";
-  window.print();
+  btn.textContent = "making PDF…"; btn.disabled = true;
+  try {
+    await script("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js");
+    await script("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
+    const pdf = new window.jspdf.jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+    const pages = [...book.querySelectorAll("section")];
+    for (let i = 0; i < pages.length; i++) {
+      btn.textContent = "page " + (i + 1) + " of " + pages.length;
+      for (const img of pages[i].querySelectorAll("img")) await cover(img);
+      const c = await html2canvas(pages[i], { scale: 1.5, useCORS: true, backgroundColor: "#000" });
+      if (i) pdf.addPage();
+      pdf.addImage(c.toDataURL("image/jpeg", 0.85), "JPEG", 0, 0, 297, 210);
+    }
+    pdf.save("new_year_story.pdf");
+    book.remove();
+  } catch (e) { window.print(); }               // fallback: the phone's print screen
+  btn.textContent = "save as PDF"; btn.disabled = false;
 });
+function script(src) {
+  return new Promise((ok, no) => {
+    if (document.querySelector('script[src="' + src + '"]')) return ok();
+    const el = document.createElement("script");
+    el.src = src; el.onload = ok; el.onerror = () => { el.remove(); no(); };
+    document.head.appendChild(el);
+  });
+}
+async function cover(img) {                      // crop like object-fit: cover, which the capture tool ignores
+  const w = img.clientWidth, h = img.clientHeight;
+  if (!w || !h) return;
+  try {
+    const im = new Image(); im.crossOrigin = "anonymous"; im.src = img.src; await im.decode();
+    const c = document.createElement("canvas"); c.width = w * 2; c.height = h * 2;
+    const k = Math.max(c.width / im.naturalWidth, c.height / im.naturalHeight);
+    const dw = im.naturalWidth * k, dh = im.naturalHeight * k;
+    c.getContext("2d").drawImage(im, (c.width - dw) / 2, (c.height - dh) / 2, dw, dh);
+    img.src = c.toDataURL("image/jpeg", 0.85); await img.decode();
+  } catch (e) {}
+}
 $("bye").addEventListener("click", () => {
   [music, finale].forEach(m => m.pause());
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -1497,6 +1610,40 @@ $("mute").addEventListener("click", e => {
   e.currentTarget.setAttribute("aria-pressed", off);
 });
 const LETTER = (() => { const c = panel.cloneNode(true); c.querySelector(".next").remove(); c.querySelectorAll(".rv").forEach(e => e.classList.remove("rv", "in")); return c.innerHTML; })();
+</script>
+<script>
+/* phones: play only in full screen + landscape; otherwise show the gate and pause everything */
+(function () {
+  if (!matchMedia("(pointer: coarse)").matches) return;
+  const root = document.documentElement, body = document.body;
+  const media = [...document.querySelectorAll("video, audio")], held = new Set();
+  const gated = () => body.classList.contains("started") && !body.classList.contains("ended") &&
+    (matchMedia("(orientation: portrait)").matches || !document.fullscreenElement);
+  function check() {
+    const g = gated();
+    body.classList.toggle("gated", g);
+    if (g) media.forEach(m => { if (!m.paused) { held.add(m); m.pause(); } });
+    else { held.forEach(m => m.play().catch(() => {})); held.clear(); }
+  }
+  media.forEach(m => m.addEventListener("play", () => { if (gated()) { held.add(m); m.pause(); } }));
+  document.getElementById("turn").addEventListener("click", async e => {
+    e.stopPropagation();
+    try {
+      if (!document.fullscreenElement) {
+        if (!root.requestFullscreen) throw new Error("Fullscreen is not supported by this browser.");
+        await root.requestFullscreen({ navigationUI: "hide" });
+      }
+    } catch (x) {
+      check(); // Stay on the gate; mobile playback is not allowed outside fullscreen.
+      return;
+    }
+    try { if (screen.orientation && screen.orientation.lock) await screen.orientation.lock("landscape"); } catch (x) {}
+    check();
+  });
+  ["resize", "orientationchange"].forEach(n => addEventListener(n, check));
+  document.addEventListener("fullscreenchange", check);
+  new MutationObserver(check).observe(body, { attributes: true, attributeFilter: ["class"] });
+})();
 </script>
 </body>
 </html>
